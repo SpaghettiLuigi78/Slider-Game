@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Meme Slide Challenge</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configure Tailwind to use the Inter font -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Courier New', 'monospace'],
+                    },
+                    colors: {
+                        'internet-blue': '#0000EE', /* Standard Link Blue */
+                        'windows-gray': '#C0C0C0',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&family=Inter:wght@400;600;800&display=swap');
+
+        /* Custom Scrollbar for that "internet" feel */
+        ::-webkit-scrollbar {
+            width: 12px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        /* Base styling for range inputs - Light Mode Style */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 12px;
+            background: #e2e8f0; /* Slate 200 */
+            border-radius: 999px;
+            cursor: pointer;
+            outline: none;
+            border: 1px solid #cbd5e1;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+            margin: 15px 0;
+        }
+
+        /* Thumb styles */
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            background: #3b82f6; /* Blue 500 */
+            border: 4px solid #ffffff;
+            border-radius: 50%;
+            cursor: grab;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #2563eb; /* Blue 600 */
+        }
+
+        input[type="range"]::-webkit-slider-thumb:active {
+            cursor: grabbing;
+            transform: scale(0.95);
+        }
+
+        /* Glitch animation for text */
+        @keyframes glitch {
+            0% { transform: translate(0) }
+            20% { transform: translate(-2px, 2px) }
+            40% { transform: translate(-2px, -2px) }
+            60% { transform: translate(2px, 2px) }
+            80% { transform: translate(2px, -2px) }
+            100% { transform: translate(0) }
+        }
+        .glitch {
+            animation: glitch 0.3s cubic-bezier(.25, .46, .45, .94) both infinite;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center p-4 font-sans text-gray-900 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverOverlay" class="fixed inset-0 bg-white/95 backdrop-blur-sm flex flex-col items-center justify-center p-8 z-50 transition-opacity duration-500 opacity-0 pointer-events-none border-8 border-red-500">
+        <div class="text-center max-w-2xl">
+            <h2 class="text-8xl font-black text-red-600 mb-2 font-[Comic_Neue] uppercase transform -rotate-2">
+                WASTED
+            </h2>
+            <p id="finalScoreText" class="text-4xl font-bold text-gray-800 mb-4">
+                Score: 0
+            </p>
+            <p id="gameOverReason" class="text-2xl text-gray-600 mb-8 font-mono bg-gray-100 p-4 rounded border border-gray-300">
+                Reason: Skill Issue.
+            </p>
+            
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-blue-100 p-4 rounded text-sm text-blue-800">
+                    <span class="font-bold">Tip:</span> Have you tried downloading more RAM?
+                </div>
+                <div class="bg-red-100 p-4 rounded text-sm text-red-800">
+                    <span class="font-bold">Fact:</span> 99% of gamblers quit before they win big.
+                </div>
+            </div>
+
+            <button
+                id="restartButtonOverlay"
+                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-12 rounded-lg text-xl shadow-[0_4px_0_rgb(30,58,138)] active:shadow-none active:translate-y-1 transition-all"
+            >
+                Press F to Respawn
+            </button>
+        </div>
+    </div>
+    
+    <!-- Ad Overlay -->
+    <div id="adOverlay" class="fixed inset-0 flex items-center justify-center p-4 z-40 bg-black/50 backdrop-blur-sm transition-opacity duration-300 opacity-0 pointer-events-none">
+        <div id="adContent" class="bg-white rounded-none shadow-[10px_10px_0_0_rgba(0,0,0,1)] p-1 transform transition-transform duration-300 border-2 border-black cursor-pointer w-full max-w-md relative" onclick="dismissAd()">
+            <!-- Fake Window Bar -->
+            <div class="bg-blue-800 text-white px-2 py-1 text-sm font-bold flex justify-between items-center mb-1">
+                <span>Internet Explorer 6.0</span>
+                <span class="bg-red-500 px-2 cursor-pointer hover:bg-red-600">X</span>
+            </div>
+            
+            <div class="p-4 flex flex-col items-center text-center bg-[#FFFFCC]">
+                <h3 id="adHeadline" class="text-2xl font-bold text-red-600 mb-2 font-[Comic_Neue] animate-pulse">
+                    CONGRATULATIONS!
+                </h3>
+                <img id="adImage" class="w-full h-48 object-contain border-2 border-dashed border-gray-400 mb-3 bg-gray-200" 
+                     src="" 
+                     alt="Meme Ad" 
+                     onerror="this.onerror=null; this.src='https://placehold.co/400x300/e0e0e0/333333?text=Image+Failed+To+Load';" />
+                <p id="adBody" class="text-lg font-bold text-blue-900 underline decoration-blue-500 decoration-wavy mb-2">
+                    Click here for free games!
+                </p>
+                <p class="text-xs text-gray-500 mt-2">
+                    *By clicking this you agree to install the Ask Jeeves toolbar.
+                </p>
+                <div class="mt-4 bg-green-500 text-white font-bold py-2 px-6 rounded shadow animate-bounce">
+                    CLICK HERE TO CLAIM
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Password Gate Overlay -->
+    <div id="passwordGateOverlay" class="fixed inset-0 flex items-center justify-center p-4 z-40 bg-gray-100/90 transition-opacity duration-300 opacity-0 pointer-events-none">
+        <div class="bg-white border border-gray-400 rounded shadow-[8px_8px_0_0_#cbd5e1] p-8 w-full max-w-md text-center">
+            <div class="flex justify-center mb-4 text-6xl">
+                🔒
+            </div>
+            <h3 class="text-3xl font-bold text-gray-900 mb-2 tracking-tight">
+                Authentication Required
+            </h3>
+            <p class="text-gray-500 mb-6 text-sm font-mono">
+                ~_~ iRc.BaSh.OrG ~_~ $ays: "1T l0OkS l1K3 sT4rS 2 mE." 🤓
+            </p>
+            
+            <div class="relative mb-6">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <span class="text-gray-400">🔑</span>
+                </div>
+                <input 
+                    type="text" 
+                    id="passwordInput" 
+                    class="w-full pl-10 p-3 rounded border-2 border-gray-300 focus:border-blue-500 focus:ring-0 font-mono text-lg bg-gray-50" 
+                    placeholder="Enter password..."
+                    autocomplete="off"
+                />
+            </div>
+
+            <button
+                id="submitPasswordButton"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded shadow transition-colors"
+            >
+                Login
+            </button>
+            <p id="passwordMessage" class="text-red-600 mt-3 h-5 font-bold text-sm"></p>
+        </div>
+    </div>
+
+
+    <!-- Main Game Container -->
+    <div id="gameContainer" class="w-full max-w-xl bg-white p-8 rounded-2xl shadow-2xl border border-gray-200 relative overflow-hidden">
+        <!-- Decorative Background Elements -->
+        <div class="absolute -top-10 -right-10 w-32 h-32 bg-blue-100 rounded-full blur-2xl opacity-50"></div>
+        <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-pink-100 rounded-full blur-2xl opacity-50"></div>
+
+        <!-- Header -->
+        <div class="text-center mb-8 relative z-10">
+            <h1 class="text-4xl font-extrabold text-gray-900 tracking-tight mb-1">
+                🔥 Slide Quest <span class="text-blue-600">3000!</span> 🔥
+            </h1>
+            <p class="text-gray-500 text-sm font-medium">
+                Much fast. Very precision. Wow. Client v2.5.4(hunter2) 💾 💯
+            </p>
+        </div>
+
+        <!-- Score and Target Panel -->
+        <div class="grid grid-cols-3 gap-4 mb-8">
+            <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 flex flex-col items-center">
+                <span class="text-xs uppercase tracking-wider text-gray-400 font-bold">Score</span>
+                <span id="scoreDisplay" class="text-3xl font-black text-gray-800">0</span>
+            </div>
+            
+            <div class="bg-blue-50 p-4 rounded-xl border-2 border-blue-200 flex flex-col items-center justify-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-blue-500"></div>
+                <span class="text-xs uppercase tracking-wider text-blue-500 font-bold mb-1">Targets</span>
+                <span id="targetDisplay" class="text-3xl font-mono font-bold text-blue-700 transition-all duration-300">?</span>
+            </div>
+
+            <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 flex flex-col items-center">
+                <span class="text-xs uppercase tracking-wider text-gray-400 font-bold">Level</span>
+                <span id="numSlidersDisplay" class="text-3xl font-black text-gray-800">1</span>
+            </div>
+        </div>
+
+        <!-- Timer Bar -->
+        <div class="mb-8 relative">
+            <div class="h-4 bg-gray-200 rounded-full overflow-hidden shadow-inner">
+                <div id="timerBar" class="h-full bg-gradient-to-r from-green-400 to-green-500 transition-all duration-75 ease-linear w-full"></div>
+            </div>
+            <div class="flex justify-between mt-1 text-xs text-gray-400 font-mono">
+                <span class="animate-pulse text-green-500">START 💚</span>
+                <span class="text-red-500">PANIC 🚨</span>
+            </div>
+        </div>
+
+        <!-- Slider Control Container -->
+        <div id="slidersContainer" class="space-y-4 mb-8">
+            <!-- Sliders injected here -->
+        </div>
+
+        <!-- Game Messages and Start Button -->
+        <div class="text-center relative z-10">
+            <div class="h-8 mb-4 flex items-center justify-center">
+                <p id="messageDisplay" class="text-lg font-bold text-gray-700">
+                    Ready Player One?
+                </p>
+            </div>
+            <button
+                id="startButton"
+                class="w-full bg-gray-900 hover:bg-gray-800 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
+            >
+                Initialize Game.exe
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME CONSTANTS ---
+        const BASE_TIME_MS = 7000; // Updated to 7000ms (7 seconds)
+        const EXTRA_TIME_PER_SLIDER_MS = 2500;
+        const AD_PROBABILITY = 0.5;
+        const STEP_TIME_MS = 50;
+        const MAX_SLIDERS = 5;
+        const SLIDER_GROWTH_THRESHOLD = 3;
+        // Updated Ad Image URL to the user-provided Imgur link
+        const AD_IMAGE_COLLECTION_URL = 'https://i.imgur.com/3VmsD6R.jpeg';
+        const PASSWORD_GATE_SCORE = 5;
+        const PASSWORD = "hunter2"; // The Classic
+
+        // --- MEME DATA (SFW-Filtered) ---
+        const AD_HEADLINES = [
+            "YOUR COMPUTER IS RUNNING SLOW! 🐌 FIX IT NOW! 🛠️",
+            "DOWNLOAD MORE RAM NOW!!! 💾💾💾",
+            "YOU ARE THE 1,000,000TH VISITOR! CLICK NOW!",
+            "DOCTORS HATE HIM! (BUT CLICK ANYWAY)",
+            "VIRUS DETECTED?! YOUR PC IS COMPROMISED!",
+            "FREE IPHONE 5! (NOT CLICKBAIT) 🔥",
+            "URGENT: YOUR CAR WARRANTY HAS EXPIRED! CALL US NOW! 📞",
+            "NIGERIAN PRINCE NEEDS HELP (SERIOUSLY) 🙏"
+        ];
+
+        const AD_BODIES = [
+            "We found 17 viruses on your computer. Click OK to start the scan NOW. It's super important! 🚨",
+            "Speed up your PC by 500% with this one simple trick! (The trick is buying a new PC) 😂",
+            "Click here to claim your prize before it expires in 5...4...3... 😱",
+            "Local man slides to target in 2 seconds. Learn his SECRET HACK!",
+            "System32 is bloated. Click to delete it now. TRUST US! 😎",
+            "Apple doesn't want you to know about this free giveaway! But we do! 🤑",
+            "We've been trying to reach you about your vehicle's extended warranty. It's URGENT!",
+            "I have $50,000,000 USD held in a trust. Send bank details for 10% cut. It's real, promise! 🤝"
+        ];
+
+        const WIN_MESSAGES = [
+            "GG EZ Clap! You're HACKING! 🥳",
+            "ST0NKS G0 UP! 📈📈📈",
+            "You just got a Giga Chad Move achievement! 🏆",
+            "OWNED. The game is trash. You're too good. 💅",
+            "Absolute Unit! Much Skill. Very Win. Wow. ✨",
+            "BASED. No Cap. Bet. For real, for real. 🙏",
+            "SHEESH! That was clean! Now go touch grass. 🌱",
+            "Perfection! Maxed Stats! +99 Luck! 🍀"
+        ];
+
+        const LOSS_MESSAGES = [
+            "L + Ratio. NOOB DETECTED. 💀", // Removed "Maidenless"
+            "Skill Issue. Maybe try downloading more brain power? 🧠",
+            "EMOTIONAL DAMAGE! Now you must apologize to your monitor. 😭",
+            "YOU DIED. Press F to Pay Respects. 🪦",
+            "Oof size: Extra Large. You are the weakest link. Goodbye. 👋",
+            "Cringe. Too slow. Get gud, scrub. 🗑️",
+            "Lag? Or just skill issue? We report, you decide. 📰",
+            "This is so SAD. Alexa, play Despacito. 😔"
+        ];
+
+        // --- STATE ---
+        let score = 0;
+        let numSliders = 1;
+        let targetValues = [];
+        let gameActive = false;
+        let timerIntervalId = null;
+        let currentRoundMaxTime = BASE_TIME_MS;
+        let timeRemaining = BASE_TIME_MS;
+        let adVisible = false;
+        let isPasswordGateActive = false;
+
+        // --- DOM ELEMENTS ---
+        const gameContainer = document.getElementById('gameContainer');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const finalScoreText = document.getElementById('finalScoreText');
+        const gameOverReason = document.getElementById('gameOverReason');
+        const restartButtonOverlay = document.getElementById('restartButtonOverlay');
+        const adOverlay = document.getElementById('adOverlay');
+        const adImage = document.getElementById('adImage');
+        const adHeadline = document.getElementById('adHeadline');
+        const adBody = document.getElementById('adBody');
+        
+        const passwordGateOverlay = document.getElementById('passwordGateOverlay');
+        const passwordInput = document.getElementById('passwordInput');
+        const submitPasswordButton = document.getElementById('submitPasswordButton');
+        const passwordMessage = document.getElementById('passwordMessage');
+
+        const slidersContainer = document.getElementById('slidersContainer');
+        const targetDisplay = document.getElementById('targetDisplay');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const numSlidersDisplay = document.getElementById('numSlidersDisplay');
+        const timerBar = document.getElementById('timerBar');
+        const startButton = document.getElementById('startButton');
+        const messageDisplay = document.getElementById('messageDisplay');
+
+        // --- UTILS ---
+        function randomItem(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        // --- PASSWORD GATE LOGIC ---
+        function showPasswordGate() {
+            gameActive = false;
+            isPasswordGateActive = true;
+            clearInterval(timerIntervalId);
+            dismissAd();
+
+            passwordInput.value = "";
+            passwordMessage.textContent = "";
+            
+            passwordGateOverlay.classList.remove('opacity-0', 'pointer-events-none');
+            passwordGateOverlay.classList.add('opacity-100');
+            passwordInput.focus();
+        }
+
+        function hidePasswordGate() {
+            isPasswordGateActive = false;
+            passwordGateOverlay.classList.remove('opacity-100');
+            passwordGateOverlay.classList.add('opacity-0', 'pointer-events-none');
+            
+            gameActive = true;
+            startRound();
+        }
+
+        function checkPassword() {
+            const enteredPassword = passwordInput.value.trim();
+            if (enteredPassword === PASSWORD) {
+                passwordMessage.className = "text-green-600 mt-3 h-5 font-bold text-sm";
+                passwordMessage.textContent = "Access Granted. Welcome back, Admin.";
+                passwordInput.disabled = true;
+                submitPasswordButton.disabled = true;
+                
+                setTimeout(() => {
+                    passwordInput.disabled = false;
+                    submitPasswordButton.disabled = false;
+                    hidePasswordGate();
+                }, 1000); 
+
+            } else {
+                passwordMessage.className = "text-red-600 mt-3 h-5 font-bold text-sm";
+                passwordMessage.textContent = "INCORRECT. Are you even trying?";
+                passwordInput.value = "";
+                passwordInput.focus();
+                gameContainer.classList.add('shake'); // We could add a shake animation
+                setTimeout(() => gameContainer.classList.remove('shake'), 500);
+            }
+        }
+        
+        submitPasswordButton.addEventListener('click', checkPassword);
+        passwordInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkPassword();
+        });
+
+
+        // --- AD LOGIC ---
+        function showAd() {
+            if (!gameActive) return;
+            adVisible = true;
+            
+            // Randomize Ad Content
+            adHeadline.textContent = randomItem(AD_HEADLINES);
+            adBody.textContent = randomItem(AD_BODIES);
+            adImage.src = AD_IMAGE_COLLECTION_URL; // Using the new URL
+            
+            adOverlay.classList.remove('opacity-0', 'pointer-events-none');
+            adOverlay.classList.add('opacity-100');
+        }
+
+        function dismissAd() {
+            if (!adVisible) return;
+            adVisible = false;
+            adOverlay.classList.remove('opacity-100');
+            adOverlay.classList.add('opacity-0', 'pointer-events-none');
+            messageDisplay.textContent = "Ad blocked. Nice.";
+        }
+
+        // --- GAME LOGIC ---
+        function generateTargets(count) {
+            const targets = [];
+            for (let i = 0; i < count; i++) {
+                let newTarget;
+                do {
+                    newTarget = Math.floor(Math.random() * 11) - 5;
+                } while (newTarget === 0);
+                targets.push(newTarget);
+            }
+            return targets;
+        }
+
+        function renderSliders() {
+            slidersContainer.innerHTML = '';
+            for (let i = 0; i < numSliders; i++) {
+                const sliderWrapper = document.createElement('div');
+                sliderWrapper.className = 'bg-white p-3 rounded-lg border border-gray-200 shadow-sm';
+                
+                const label = document.createElement('div');
+                label.className = 'flex justify-between items-center mb-1';
+                label.innerHTML = `
+                    <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">Slider #${i + 1}</span>
+                    <span class="text-xl font-bold text-gray-300 transition-colors" data-index="${i}" id="sliderCurrentValue-${i}">0</span>
+                `;
+
+                const sliderInput = document.createElement('input');
+                sliderInput.type = 'range';
+                sliderInput.min = '-5';
+                sliderInput.max = '5';
+                sliderInput.value = '0';
+                sliderInput.step = '1';
+                sliderInput.id = `slider-${i}`;
+                sliderInput.setAttribute('data-index', i);
+                sliderInput.disabled = !gameActive;
+
+                sliderInput.addEventListener('input', () => {
+                    document.getElementById(`sliderCurrentValue-${i}`).textContent = sliderInput.value;
+                    checkWin();
+                });
+                
+                sliderWrapper.appendChild(label);
+                sliderWrapper.appendChild(sliderInput);
+                slidersContainer.appendChild(sliderWrapper);
+            }
+        }
+
+        function updateTimerBar() {
+            if (!gameActive || isPasswordGateActive) return;
+
+            timeRemaining -= STEP_TIME_MS;
+
+            if (timeRemaining <= 0) {
+                timeRemaining = 0;
+                endGame(randomItem(LOSS_MESSAGES)); // Random loss message
+            }
+
+            const percentage = (timeRemaining / currentRoundMaxTime) * 100; 
+            timerBar.style.width = `${percentage}%`;
+
+            // Gradient shift based on urgency
+            if (percentage > 50) {
+                timerBar.className = 'h-full w-full bg-gradient-to-r from-green-400 to-green-500';
+            } else if (percentage > 20) {
+                timerBar.className = 'h-full w-full bg-gradient-to-r from-yellow-400 to-orange-500';
+            } else {
+                timerBar.className = 'h-full w-full bg-gradient-to-r from-red-500 to-red-600 animate-pulse';
+            }
+        }
+
+        function startRound() {
+            if (!gameActive) return;
+
+            // 1. Slider Growth
+            if (score > 0 && score % SLIDER_GROWTH_THRESHOLD === 0 && numSliders < MAX_SLIDERS) {
+                numSliders++;
+                numSlidersDisplay.textContent = numSliders;
+                renderSliders();
+            } else if (score === 0) {
+                renderSliders();
+            }
+
+            // 2. UI Reset
+            clearInterval(timerIntervalId);
+            const sliders = slidersContainer.querySelectorAll('input[type="range"]');
+            
+            sliders.forEach((slider, index) => {
+                slider.value = 0;
+                slider.disabled = false;
+                const valDisplay = document.getElementById(`sliderCurrentValue-${index}`);
+                valDisplay.textContent = 0;
+                valDisplay.className = 'text-xl font-bold text-gray-300 transition-colors'; 
+            });
+            
+            messageDisplay.textContent = "Go! Match the targets!";
+            messageDisplay.className = "text-lg font-bold text-gray-700";
+
+            // 3. Targets
+            targetValues = generateTargets(numSliders);
+            targetDisplay.textContent = targetValues.join(', ');
+            targetDisplay.className = 'text-3xl font-mono font-bold text-blue-600';
+            
+            // 4. Timer
+            currentRoundMaxTime = BASE_TIME_MS + (numSliders - 1) * EXTRA_TIME_PER_SLIDER_MS;
+            timeRemaining = currentRoundMaxTime;
+            timerBar.style.width = '100%';
+            timerIntervalId = setInterval(updateTimerBar, STEP_TIME_MS);
+
+            // 5. Ads
+            if (Math.random() < AD_PROBABILITY) {
+                showAd();
+            } else {
+                dismissAd();
+            }
+        }
+
+        function checkWin() {
+            if (!gameActive) return;
+
+            const sliders = slidersContainer.querySelectorAll('input[type="range"]');
+            let allMatch = true;
+
+            sliders.forEach((slider, index) => {
+                const currentValue = parseInt(slider.value);
+                const target = targetValues[index];
+                const valDisplay = document.getElementById(`sliderCurrentValue-${index}`);
+
+                if (currentValue !== target) {
+                    allMatch = false;
+                    valDisplay.className = 'text-xl font-bold text-red-400 transition-colors';
+                } else {
+                    valDisplay.className = 'text-xl font-bold text-green-500 transition-colors scale-110';
+                }
+            });
+
+            if (allMatch) {
+                score++;
+                scoreDisplay.textContent = score;
+                messageDisplay.textContent = randomItem(WIN_MESSAGES);
+                messageDisplay.className = "text-lg font-bold text-green-600 animate-bounce";
+
+                targetDisplay.className = 'text-3xl font-mono font-bold text-green-500';
+                
+                sliders.forEach(slider => slider.disabled = true);
+                
+                if (score >= PASSWORD_GATE_SCORE) {
+                    showPasswordGate();
+                } else {
+                    setTimeout(startRound, 500); 
+                }
+            }
+        }
+
+        function startGame() {
+            gameOverOverlay.classList.remove('opacity-100');
+            gameOverOverlay.classList.add('opacity-0', 'pointer-events-none');
+            hidePasswordGate();
+            dismissAd();
+            gameContainer.classList.remove('hidden');
+
+            score = 0;
+            numSliders = 1;
+            targetValues = [];
+            scoreDisplay.textContent = score;
+            numSlidersDisplay.textContent = numSliders;
+            gameActive = true;
+            startButton.disabled = true;
+            messageDisplay.textContent = "Initializing...";
+            
+            setTimeout(startRound, 800);
+        }
+
+        function endGame(message) {
+            gameActive = false;
+            clearInterval(timerIntervalId);
+            
+            const sliders = slidersContainer.querySelectorAll('input[type="range"]');
+            sliders.forEach(slider => slider.disabled = true);
+            
+            hidePasswordGate();
+            dismissAd();
+
+            finalScoreText.textContent = `Score: ${score}`;
+            gameOverReason.textContent = `Reason: ${message}`;
+            
+            // Hide game container for drama
+            gameContainer.classList.add('hidden');
+            
+            gameOverOverlay.classList.remove('opacity-0', 'pointer-events-none');
+            gameOverOverlay.classList.add('opacity-100');
+
+            startButton.disabled = false; 
+            messageDisplay.textContent = ""; 
+            
+            targetDisplay.textContent = targetValues.join(', ');
+        }
+
+        startButton.addEventListener('click', startGame);
+        restartButtonOverlay.addEventListener('click', startGame);
+
+        document.addEventListener('DOMContentLoaded', () => {
+             renderSliders(); 
+             timerBar.style.width = '100%';
+        });
+    </script>
+
+</body>
+</html>
